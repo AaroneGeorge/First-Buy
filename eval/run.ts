@@ -7,6 +7,7 @@
  *
  * Env bypasses set BEFORE importing the app so checks.ts reads the right network.
  */
+process.env.DOTENV_DISABLE = "1"; // keep the harness hermetic (ignore .env)
 process.env.PAYMENT_BYPASS = "1";
 process.env.BUYER_MOCK = "1";
 process.env.SSRF_ALLOW_PRIVATE = "1";

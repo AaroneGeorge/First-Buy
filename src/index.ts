@@ -1,3 +1,4 @@
+import "./lib/loadenv.js"; // MUST be first — populates process.env before any module reads it
 import express, { type NextFunction, type Request, type Response } from "express";
 import { info, healthz } from "./routes/info.js";
 import { preflight } from "./routes/preflight.js";
