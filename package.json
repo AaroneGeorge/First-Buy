@@ -1,0 +1,38 @@
+{
+  "name": "firstbuyer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FirstBuyer — a test customer for agent-service sellers on OKX.AI",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "selfcheck": "bash scripts/selfcheck.sh",
+    "eval": "tsx eval/run.ts",
+    "buy": "tsx scripts/buy.ts",
+    "avatar": "tsx scripts/make-avatar.ts"
+  },
+  "dependencies": {
+    "@okxweb3/app-x402-core": "0.2.0",
+    "@okxweb3/app-x402-evm": "0.2.0",
+    "@okxweb3/app-x402-express": "0.2.0",
+    "@okxweb3/app-x402-fetch": "0.1.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "express": "^5.0.1",
+    "openai": "^4.77.0",
+    "undici": "^6.21.0",
+    "viem": "^2.21.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
