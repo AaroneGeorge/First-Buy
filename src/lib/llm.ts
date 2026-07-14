@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { OpenAI } from "openai";
 
 /**
  * LLM provider chain for rubric grading only (1 call per /shop, 0 per /preflight).
