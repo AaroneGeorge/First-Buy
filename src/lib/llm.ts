@@ -19,15 +19,17 @@ export function providers(): LlmProvider[] {
   const list: LlmProvider[] = [];
 
   if (process.env.NVIDIA_API_KEY) {
+    // meta/llama-3.1-8b-instruct: the fastest model this account is provisioned
+    // for (~0.5s, well inside the 8s grade budget). kimi/mistral/70b return
+    // 404 "not found for account" or time out on this key's tier. No thinking/
+    // chat_template_kwargs — that's a reasoning-model param llama rejects.
     list.push({
       name: "nim",
       client: new OpenAI({
         apiKey: process.env.NVIDIA_API_KEY,
         baseURL: process.env.NIM_BASE_URL ?? "https://integrate.api.nvidia.com/v1",
       }),
-      model: process.env.NIM_MODEL ?? "moonshotai/kimi-k2.5",
-      // instant mode — thinking would blow the latency budget.
-      extraBody: { chat_template_kwargs: { thinking: false } },
+      model: process.env.NIM_MODEL ?? "meta/llama-3.1-8b-instruct",
     });
   }
 

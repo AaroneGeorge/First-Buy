@@ -19,7 +19,13 @@ if (process.env.PAYMENT_BYPASS !== "1") {
   // Imported lazily so that eval/local runs without OKX keys don't construct
   // the facilitator client.
   const { ensureInit, payment } = await import("./payment.js");
-  app.use(["/preflight", "/shop"], ensureInit, payment);
+  // MUST be app.all (a route), NOT app.use (a mount). app.use strips the mount
+  // path — inside the x402 middleware req.path would become "/", so its route
+  // map ("POST /preflight") never matches and it calls next(), letting the
+  // handler answer 400 instead of the required 402 (invariant #1). app.all
+  // preserves req.path = "/preflight" so the challenge is emitted. Verified:
+  // app.use → req.path "/", app.all → req.path "/preflight".
+  app.all(["/preflight", "/shop"], ensureInit, payment);
 } else {
   console.warn("[firstbuyer] PAYMENT_BYPASS=1 — x402 middleware disabled (dev/eval only)");
 }

@@ -262,25 +262,33 @@ export function createGuardedFetch(config: {
   maxRedirects?: number;
 }): typeof globalThis.fetch {
   const guarded = async (input: any, init?: any): Promise<Response> => {
-    const urlStr =
-      typeof input === "string"
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input?.url ?? String(input);
-    const url = parseHttpsUrl(urlStr);
+    // The x402 payment wrapper calls the underlying fetch as `fetch(request)` —
+    // a single Request object, no `init` — on BOTH the challenge probe and the
+    // paid retry (the retry Request carries the PAYMENT-SIGNATURE header and the
+    // body). Reading only `init` would drop that header and the body, so the
+    // paid replay would arrive unpaid and the target would answer 402 forever.
+    // Normalize both calling conventions into one Request we fully own. When a
+    // Request is passed in, clone it first so consuming the body here never
+    // disturbs the wrapper's own copy (it clones the same Request for the retry).
+    const isReqLike =
+      input && typeof input === "object" && typeof input.clone === "function" && "headers" in input;
+    const req: Request = isReqLike ? new Request(input.clone(), init) : new Request(input, init);
+
+    const url = parseHttpsUrl(req.url);
     if (url.host !== config.expectedHost) {
       throw new GuardError("invalid_url", `host ${url.host} not allowed (expected ${config.expectedHost})`);
     }
     const headers: Record<string, string> = {};
-    if (init?.headers) {
-      const h = new Headers(init.headers as any);
-      h.forEach((v, k) => (headers[k] = v));
+    req.headers.forEach((v, k) => (headers[k] = v));
+    let body: string | undefined;
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      const t = await req.text();
+      body = t.length ? t : undefined;
     }
     const { response } = await guardedFetch(url, {
-      method: init?.method ?? "GET",
+      method: req.method,
       headers,
-      body: typeof init?.body === "string" ? init.body : init?.body ? String(init.body) : undefined,
+      body,
       timeoutMs: config.timeoutMs,
       maxRedirects: config.maxRedirects ?? 3,
     });
