@@ -81,9 +81,10 @@ middleware), `BUYER_MOCK=1` (simulate a paid replay without spending),
    `base64`) — asserts free 200 + paid 402 with a decodable `PAYMENT-REQUIRED`
    header on both routes.
 4. One real mainnet self-shop (the ouroboros demo shot):
-   `EVM_PRIVATE_KEY=0x… npx tsx scripts/buy.ts https://firstbuyer.vercel.app/shop '{"endpoint_url":"https://firstbuyer.vercel.app/preflight"}'`
-   — FirstBuyer's hot wallet buys a preflight of itself, from itself. Confirm the
-   tx on OKLink.
+   `EVM_PRIVATE_KEY=0x… npx tsx scripts/buy.ts https://firstbuyer.vercel.app/shop '{"endpoint_url":"https://firstbuyer.vercel.app/preflight","body":{"endpoint_url":"https://firstbuyer.vercel.app/shop"}}'`
+   — FirstBuyer's hot wallet buys a preflight of itself, from itself. The nested
+   `body` is forwarded to the target: `/preflight` needs its own `endpoint_url`,
+   so omitting it yields a 400 delivery and no certificate. Confirm the tx on OKLink.
 
 > With absent/invalid OKX keys the paid routes return 500 (facilitator init
 > fails) instead of 402 — valid keys are required for the 402 contract. This is

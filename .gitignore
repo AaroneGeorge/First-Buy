@@ -7,3 +7,13 @@ dist/
 *.log
 .DS_Store
 .env*
+
+# OKX agent tooling (installed by `npx skills add`; the canonical copy lives at the code-root)
+.agents/
+.claude/
+skills-lock.json
+
+# scratch / test-run artifacts
+_shop_out.json
+_shop_err.txt
+assets/avatar.orig.png

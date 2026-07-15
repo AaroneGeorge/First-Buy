@@ -15,6 +15,7 @@
     "selfcheck": "bash scripts/selfcheck.sh",
     "eval": "tsx eval/run.ts",
     "buy": "tsx scripts/buy.ts",
+    "report": "tsx scripts/report.ts",
     "avatar": "tsx scripts/make-avatar.ts"
   },
   "dependencies": {
