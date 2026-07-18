@@ -22,12 +22,44 @@ import type { RequestHandler } from "express";
 const NETWORK = (process.env.X402_NETWORK ?? "eip155:196") as `${string}:${string}`;
 const PAY_TO = process.env.PAY_TO ?? "0x0000000000000000000000000000000000000000";
 
+// X Layer USDT0, 6 decimals. Testnet asset when X402_NETWORK is testnet.
+const USDT0_DECIMALS = 6;
+const ASSET =
+  process.env.X402_ASSET ??
+  (NETWORK === "eip155:1952"
+    ? "0x9e29b3aada05bf2d2c827af80bd28dc0b9b4fb0c"
+    : "0x779ded0c9e1022225f8e0630b35a9b54be713736");
+// EIP-3009 domain name for USDT0 (U+20AE ₮). MUST match the on-chain token's
+// EIP-712 domain name exactly or signatures fail verification.
+const ASSET_NAME = "USD₮0";
+const ASSET_VERSION = "1";
+
+/** "$0.01" | "0.01" -> base-unit string ("10000"). */
+function toBaseUnits(price: string): string {
+  const n = Number(String(price).replace(/[$\s]/g, ""));
+  if (!Number.isFinite(n) || n < 0) throw new Error(`bad price: ${price}`);
+  return BigInt(Math.round(n * 10 ** USDT0_DECIMALS)).toString();
+}
+
 const pay = (price: string) => ({
   accepts: {
     scheme: "exact",
     network: NETWORK,
     payTo: PAY_TO,
-    price,
+    // AssetAmount (object) form — NOT a "$0.01" string. The string path lets the
+    // SDK build `extra` as {name, version} only, with NO `decimals`. OKX's
+    // task-system x402 validator (agent x402-validate / x402-check) then can't
+    // price the offer — USDT0 is not in its supported-token list (only USDT,
+    // USDG) — and fails with `tokenResolveError: ... does not provide a
+    // `decimals` field`, which surfaces to the marketplace as "not passed x402
+    // standard validation". The object form passes `extra` through verbatim, so
+    // we ship `decimals` explicitly. The EIP-712 domain uses only name/version,
+    // so the extra `decimals` field cannot affect payment signing/settlement.
+    price: {
+      amount: toBaseUnits(price),
+      asset: ASSET,
+      extra: { name: ASSET_NAME, version: ASSET_VERSION, decimals: USDT0_DECIMALS },
+    },
     maxTimeoutSeconds: 300, // REQUIRED — the onchainos x402 validator checks it.
   },
   mimeType: "application/json",
