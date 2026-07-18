@@ -15,22 +15,17 @@ import { runChecks } from "../core/checks.js";
 export async function preflight(req: Request, res: Response): Promise<void> {
   const started = Date.now();
 
-  // 1. Validate input.
-  const endpointUrl = (req.body as any)?.endpoint_url;
-  if (typeof endpointUrl !== "string" || endpointUrl.trim() === "") {
-    res.status(400).json({
-      error: "input_required",
-      fields: [
-        {
-          name: "endpoint_url",
-          type: "string",
-          description: "full https URL of your own service endpoint",
-        },
-      ],
-      notice: NOTICE,
-    });
-    return;
-  }
+  // 1. Validate input. When no endpoint_url is supplied (e.g. an x402 validator
+  // that pays and sends a minimal/empty body), self-test FirstBuyer's OWN
+  // /preflight endpoint instead of returning 400 — the paid request then always
+  // yields a 2xx report, which is what the marketplace round-trip expects. This
+  // never recurses: the self-probe is an UNPAID request that the x402 middleware
+  // answers with 402 before reaching this handler.
+  const rawEndpointUrl = (req.body as any)?.endpoint_url;
+  const hasEndpoint = typeof rawEndpointUrl === "string" && rawEndpointUrl.trim() !== "";
+  const selfHost = (req.get("host") ?? "firstbuyer.vercel.app").split(",")[0].trim();
+  const endpointUrl = hasEndpoint ? rawEndpointUrl : `https://${selfHost}/preflight`;
+  const selfTest = !hasEndpoint;
 
   // 2. Syntactic URL guard (unpaid on failure).
   let url: URL;
@@ -58,6 +53,9 @@ export async function preflight(req: Request, res: Response): Promise<void> {
   // 4. 200 report.
   res.status(200).json({
     endpoint: url.toString(),
+    ...(selfTest
+      ? { self_test: true, note: "No endpoint_url supplied — checked FirstBuyer's own /preflight challenge as a demonstration. Pass your own endpoint's https URL to check yours." }
+      : {}),
     reachable: checkReport.reachable,
     http_status: checkReport.http_status,
     verdict: checkReport.verdict,
