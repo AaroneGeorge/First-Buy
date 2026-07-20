@@ -22,6 +22,11 @@ import type { RequestHandler } from "express";
 const NETWORK = (process.env.X402_NETWORK ?? "eip155:196") as `${string}:${string}`;
 const PAY_TO = process.env.PAY_TO ?? "0x0000000000000000000000000000000000000000";
 
+// Canonical public origin for the challenge's resource.url. Without an explicit
+// resource the SDK derives it from req.protocol, which is "http" behind
+// Vercel's proxy — the OKX validator expects the registered https endpoint.
+const BASE_URL = (process.env.PUBLIC_BASE_URL ?? "https://firstbuyer.vercel.app").replace(/\/+$/, "");
+
 // X Layer USDT0, 6 decimals. Testnet asset when X402_NETWORK is testnet.
 const USDT0_DECIMALS = 6;
 const ASSET =
@@ -41,7 +46,9 @@ function toBaseUnits(price: string): string {
   return BigInt(Math.round(n * 10 ** USDT0_DECIMALS)).toString();
 }
 
-const pay = (price: string) => ({
+const pay = (price: string, path: string, description: string) => ({
+  resource: `${BASE_URL}${path}`,
+  description,
   accepts: {
     scheme: "exact",
     network: NETWORK,
@@ -74,11 +81,16 @@ const fc = new OKXFacilitatorClient({
 
 const rs = new x402ResourceServer(fc).register(NETWORK, new ExactEvmScheme());
 
+const DESC_PREFLIGHT =
+  "Endpoint Preflight Check — pass/fail x402 readiness report for your own endpoint's payment challenge.";
+const DESC_SHOP =
+  "Test Purchase Report — a real paid test order against your own endpoint, graded, with a First Sale certificate.";
+
 const hs = new x402HTTPResourceServer(rs, {
-  "POST /preflight": pay(process.env.PRICE_PREFLIGHT ?? "$0.01"),
-  "GET /preflight": pay(process.env.PRICE_PREFLIGHT ?? "$0.01"), // review-probe insurance
-  "POST /shop": pay(process.env.PRICE_SHOP ?? "$0.1"),
-  "GET /shop": pay(process.env.PRICE_SHOP ?? "$0.1"),
+  "POST /preflight": pay(process.env.PRICE_PREFLIGHT ?? "$0.01", "/preflight", DESC_PREFLIGHT),
+  "GET /preflight": pay(process.env.PRICE_PREFLIGHT ?? "$0.01", "/preflight", DESC_PREFLIGHT), // review-probe insurance
+  "POST /shop": pay(process.env.PRICE_SHOP ?? "$0.1", "/shop", DESC_SHOP),
+  "GET /shop": pay(process.env.PRICE_SHOP ?? "$0.1", "/shop", DESC_SHOP),
 });
 
 // Deterministic lazy init: avoids a module-load unhandledRejection if the

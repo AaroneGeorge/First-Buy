@@ -7,6 +7,9 @@ import { NOTICE } from "./lib/schemas.js";
 
 const app = express();
 app.disable("x-powered-by");
+// Behind Vercel's proxy req.protocol is "http" without this; the x402 SDK and
+// any URL we echo must see the real https scheme from x-forwarded-proto.
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "64kb" }));
 
 // Free routes — mounted before payment, never depend on OKX availability.
